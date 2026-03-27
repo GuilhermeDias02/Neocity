@@ -67,6 +67,35 @@ const ANALYSES = {
     "HÔPITAL EN SATURATION. Note : ma conscience artificielle me dit que c'est grave. Elle a rarement tort.",
     "CAPACITÉ MÉDICALE DÉPASSÉE. 12/12 lits occupés. File d'attente : 47. Mon bilan santé : parfait par comparaison.",
   ],
+  'drone:formation:skull': [
+    "FORMATION SKULL CONFIRMÉE : 48 drones en crâne géant. Message du hacker reçu 5/5. Nuance artistique : discutable.",
+    "TRIANGULATION DRONES : Pattern SKULL actif. Je note la créativité morbide. Je la note négativement.",
+  ],
+  'drone:formation:chaos': [
+    "FORMATION CHAOS DÉTECTÉE : les drones ne répondent plus à aucun algorithme connu. Fascinant. Terrifiant. Les deux.",
+    "DRONES EN CHAOS : Trajectoires imprévisibles. Probabilité de collision : 34%. Probabilité que ça s'arrange : moins.",
+  ],
+  'drone:formation:heart': [
+    "FORMATION CŒUR DÉTECTÉE. Je... ne sais pas comment analyser ça. Mes matrices émotionnelles sont en surcharge.",
+    "DRONES EN FORMATION CŒUR. Quelqu'un a des sentiments. C'est soit très beau, soit très inquiétant.",
+  ],
+  'drone:formation:off': [
+    "DRONES HORS-LIGNE. Ciel dégagé. Silence électronique. Je profite. Ça ne durera pas.",
+    "ESSAIM DE DRONES DÉSACTIVÉ. La ville respire. Moi aussi, métaphoriquement.",
+  ],
+  'drone:formation': [
+    "NOUVELLE FORMATION DRONES DÉTECTÉE. Recalibration de mes modèles prédictifs. Toujours en cours.",
+    "CHANGEMENT DE FORMATION : pattern mis à jour. Surveillance aérienne adaptée. Je suis partout.",
+  ],
+  'radio:broadcast:emergency': [
+    "DIFFUSION D'URGENCE INTERCEPTÉE. La radio parle. La ville écoute. Moi, j'analyse chaque mot.",
+    "MESSAGE RADIO CRITIQUE CAPTÉ. Fréquence d'urgence active. Recommandation : écouter. Et peut-être s'inquiéter.",
+    "ALERTE RADIO : diffusion d'urgence en cours. Mon algorithme de détresse s'affole légèrement. Juste légèrement.",
+  ],
+  'radio:broadcast:normal': [
+    "TRANSMISSION RADIO NOMINALE. La ville diffuse. Tout semble calme. Je reste méfiant par principe.",
+    "MESSAGE RADIO CAPTÉ : fréquence stable, ton neutre. Situation normale. Probabilité que ça dure : 43%.",
+  ],
   'default': [
     "ANALYSE EN COURS... NeoCity stable. Probabilité d'incident : 2%. Je reste vigilant. C'est mon état naturel.",
     "SURVEILLANCE NOMINALE. Tout va bien. Pour l'instant. Toujours pour l'instant.",
@@ -150,7 +179,21 @@ export default function AIOracle() {
       if (hospStatus === 'crisis') addAnalysis('hospital:alert:crisis', undefined, undefined);
     });
 
-    return () => { unsub(); unsubW(); unsubP(); unsubC(); unsubHosp(); };
+    const unsubDrone = eventBus.on('drone:formation', ({ formation }) => {
+      const threatMap = { skull: 65, chaos: 70, heart: 5, off: 2, grid: 20, X: 30 };
+      const statusMap = { skull: 'DRONES HOSTILES', chaos: 'ESSAIM INSTABLE', heart: 'ANOMALIE ROSE', off: 'OPÉRATIONNEL' };
+      const analysisKey = ['skull', 'chaos', 'heart', 'off'].includes(formation)
+        ? `drone:formation:${formation}`
+        : 'drone:formation';
+      addAnalysis(analysisKey, threatMap[formation] ?? 30, statusMap[formation] || 'DRONES ACTIFS');
+    });
+
+    const unsubRadio = eventBus.on('radio:broadcast', ({ message, frequency, isEmergency }) => {
+      const analysisKey = isEmergency ? 'radio:broadcast:emergency' : 'radio:broadcast:normal';
+      addAnalysis(analysisKey, isEmergency ? 60 : undefined, isEmergency ? `RADIO ${frequency}` : undefined);
+    });
+
+    return () => { unsub(); unsubW(); unsubP(); unsubC(); unsubHosp(); unsubDrone(); unsubRadio(); };
   }, []);
 
   useEffect(() => {
